@@ -135,6 +135,14 @@ Region: eu-central-1 (Frankfurt).
 - Saved query: SIS3-Practice8-ErrorsByType
 - Query file: observability/errors-query.txt
 
+```sql
+fields @timestamp, @message
+| parse @message /"errorType":\s*"(?<errorType>[^"]+)"/
+| filter ispresent(errorType)
+| stats count(*) as errors by errorType
+| sort errors desc
+```
+
 ### CloudWatch Alarm and SNS
 - Alarm: sis3-dev-dlq-messages
 - Metric: AWS/SQS ApproximateNumberOfMessagesVisible
