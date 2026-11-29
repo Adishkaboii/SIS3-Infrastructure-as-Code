@@ -1,0 +1,110 @@
+{
+  "start": "-PT3H",
+  "widgets": [
+    {
+      "type": "alarm",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 3,
+      "properties": {
+        "title": "Practice 8 - Alarm Status",
+        "alarms": [
+          "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-dlq-messages"
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 3,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Traffic - ALB Requests",
+        "region": "${AWS::Region}",
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "RequestCount",
+            "LoadBalancer",
+            "${Alb.LoadBalancerFullName}",
+            {
+              "stat": "Sum"
+            }
+          ]
+        ],
+        "period": 60
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 3,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Errors - HTTP 5XX",
+        "region": "${AWS::Region}",
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "HTTPCode_Target_5XX_Count",
+            "LoadBalancer",
+            "${Alb.LoadBalancerFullName}",
+            {
+              "stat": "Sum"
+            }
+          ]
+        ],
+        "period": 60
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 9,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Latency - ALB p95",
+        "region": "${AWS::Region}",
+        "metrics": [
+          [
+            "AWS/ApplicationELB",
+            "TargetResponseTime",
+            "LoadBalancer",
+            "${Alb.LoadBalancerFullName}",
+            {
+              "stat": "p95"
+            }
+          ]
+        ],
+        "period": 60
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 9,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Saturation - SQS Queue Depth",
+        "region": "${AWS::Region}",
+        "metrics": [
+          [
+            "AWS/SQS",
+            "ApproximateNumberOfMessagesVisible",
+            "QueueName",
+            "${OrdersQueue.QueueName}",
+            {
+              "stat": "Maximum"
+            }
+          ]
+        ],
+        "period": 60
+      }
+    }
+  ]
+}

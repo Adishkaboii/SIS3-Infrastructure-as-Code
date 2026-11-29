@@ -1,0 +1,5 @@
+fields @timestamp, @message
+| parse @message /"errorType":\s*"(?<errorType>[^"]+)"/
+| filter ispresent(errorType)
+| stats count(*) as errors by errorType
+| sort errors desc
