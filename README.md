@@ -118,3 +118,46 @@ Do **not** delete shared stacks while either app copy exists. These scripts neve
 - Instructor: *Week 11 — Infrastructure as Code*, especially slides 9–12, 17, 24, 27–29 and 32–33; Week 9 slide 22; Week 10 on Docker/ECR/ECS.
 - Wittig & Wittig, *Amazon Web Services in Action*, 3rd ed., chapter 4 **Programming Your Infrastructure** (assigned reading; not included in this project).
 - AWS CloudFormation, ECS, Lambda, ECR official documentation.
+
+## Practice 8 — Observability and Cost Management
+
+Region: eu-central-1 (Frankfurt).
+
+### Custom CloudWatch Metric
+- Namespace: SIS3/Orders
+- Metric: OrdersProcessed
+- Dimension: Environment=dev
+- Published through EMF in the Lambda consumer.
+- Verified with order P8-1795976949.
+
+### Logs Insights
+- Log group: /aws/lambda/sis3-dev-consumer
+- Saved query: SIS3-Practice8-ErrorsByType
+- Query file: observability/errors-query.txt
+
+### CloudWatch Alarm and SNS
+- Alarm: sis3-dev-dlq-messages
+- Metric: AWS/SQS ApproximateNumberOfMessagesVisible
+- Threshold: greater than zero
+- Alarm state: ALARM
+- SNS email subscription: Confirmed
+
+### Dashboard
+- Dashboard: sis3-dev-practice8
+- JSON: observability/dashboard.json
+- Widgets: alarm status, traffic, errors, p95 latency, saturation.
+
+### X-Ray Tracing
+- Active tracing enabled on Lambda.
+- Trace Map displays Client, Lambda Context and Lambda Function.
+- Cross-service tracing has not been fully verified.
+
+### Cost Budget
+- Monthly budget: USD 1.00
+- Actual-cost alerts: 50% and 100%
+- Email verification: Verified
+
+### Cleanup
+- CloudWatch log retention: 7 days.
+- No 100% X-Ray sampling rule was created.
+- SIS3 resources remain deployed for demonstration.
