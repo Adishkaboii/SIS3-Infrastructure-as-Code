@@ -138,6 +138,7 @@ Resources:
               failures = []
               for record in event['Records']:
                   message_id = record['messageId']
+                  order_id = None
                   try:
                       body = json.loads(record['body'])
                       if body.get('forceFail'):
@@ -149,7 +150,12 @@ Resources:
                           table.put_item(
                               Item={'orderId': order_id, 'eventType': 'OrderPlaced', 'status': 'PROCESSED'},
                               ConditionExpression='attribute_not_exists(orderId)')
-                          log.info('PROCESSED orderId=%s', order_id)
+                          log.info(json.dumps({
+                              'level': 'INFO',
+                              'event': 'PROCESSED',
+                              'orderId': order_id,
+                              'messageId': message_id
+                          }))
                           print(json.dumps({
                               '_aws': {
                                   'Timestamp': int(time.time() * 1000),
@@ -169,11 +175,22 @@ Resources:
                           }))
                       except ClientError as ex:
                           if ex.response['Error']['Code'] == 'ConditionalCheckFailedException':
-                              log.info('DUPLICATE_SKIPPED orderId=%s', order_id)
+                              log.info(json.dumps({
+                                  'level': 'INFO',
+                                  'event': 'DUPLICATE_SKIPPED',
+                                  'orderId': order_id,
+                                  'messageId': message_id
+                              }))
                           else:
                               raise
-                  except Exception:
-                      log.exception('FAILED messageId=%s', message_id)
+                  except Exception as exc:
+                      log.error(json.dumps({
+                          'level': 'ERROR',
+                          'event': 'FAILED',
+                          'messageId': message_id,
+                          'orderId': order_id,
+                          'errorType': type(exc).__name__
+                      }))
                       failures.append({'itemIdentifier': message_id})
               return {'batchItemFailures': failures}
   QueueMapping:

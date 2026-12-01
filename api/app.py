@@ -9,8 +9,19 @@ from urllib.parse import urlsplit
 
 import boto3
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+
 logger = logging.getLogger("sis3")
+
+
+def log_event(level, event, **fields):
+    record = {
+        "level": logging.getLevelName(level),
+        "event": event,
+        **fields,
+    }
+    logger.log(level, json.dumps(record, ensure_ascii=False))
+
 PORT = int(os.environ.get("PORT", "8080"))
 TOPIC_ARN = os.environ.get("TOPIC_ARN", "")
 sns = boto3.client("sns") if TOPIC_ARN else None
@@ -37,6 +48,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlsplit(self.path).path != "/orders":
             return self.respond(404, {"error": "Not found"})
+        order_id = None
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1 or length > 65536:
@@ -51,25 +63,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(503, {"error": "TOPIC_ARN not configured"})
             event = {"eventType": "OrderPlaced", "orderId": order_id}
             sns.publish(TopicArn=TOPIC_ARN, Message=json.dumps(event))
-            logger.info("PUBLISHED orderId=%s", order_id)
+            log_event(logging.INFO, "ORDER_PUBLISHED", orderId=order_id)
             self.respond(202, {"status": "accepted", "orderId": order_id})
         except (ValueError, json.JSONDecodeError):
             self.respond(400, {"error": "Invalid JSON"})
-        except Exception:
-            logger.exception("Publish failed")
+        except Exception as exc:
+            log_event(
+                logging.ERROR,
+                "ORDER_PUBLISH_FAILED",
+                orderId=order_id,
+                errorType=type(exc).__name__,
+            )
             self.respond(503, {"error": "Message publish failed"})
 
 
 server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
 
 def shutdown(signum, frame):
-    logger.info("SIGTERM received; stopping server")
+    log_event(logging.INFO, "SERVER_SHUTDOWN_REQUESTED")
     threading.Thread(target=server.shutdown, daemon=True).start()
 
 signal.signal(signal.SIGTERM, shutdown)
-logger.info("Listening on 0.0.0.0:%s", PORT)
+log_event(logging.INFO, "SERVER_STARTED", port=PORT)
 try:
     server.serve_forever()
 finally:
     server.server_close()
-    logger.info("Server stopped")
+    log_event(logging.INFO, "SERVER_STOPPED")
